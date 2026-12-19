@@ -269,6 +269,49 @@ describe("createNodeServer", () => {
     expect(signal?.aborted).toBe(true)
   })
 
+  it("counts reading the body toward the timeout and closes the connection", async () => {
+    const app = new Orvaxis()
+    let handled = false
+    app.group({
+      prefix: "/",
+      routes: [
+        {
+          method: "POST",
+          path: "/upload",
+          handler: (ctx) => {
+            handled = true
+            ctx.res.json({})
+          },
+        },
+      ],
+    })
+    const { port } = await start(app, { timeout: 50 })
+    const started = Date.now()
+    // Declares 100 bytes, sends 10 and stalls, as a slow client would.
+    const result = await new Promise<{ status: number; closed: boolean }>((resolve, reject) => {
+      const req = request(
+        {
+          port,
+          path: "/upload",
+          method: "POST",
+          headers: { "content-type": "application/json", "content-length": "100" },
+        },
+        (res) => {
+          res.resume()
+          res.on("end", () => {
+            const socket = req.socket
+            socket?.once("close", () => resolve({ status: res.statusCode ?? 0, closed: true }))
+          })
+        }
+      )
+      req.on("error", reject)
+      req.write('{"pad":"x')
+    })
+    expect(result).toEqual({ status: 503, closed: true })
+    expect(Date.now() - started).toBeLessThan(2_000)
+    expect(handled).toBe(false)
+  })
+
   it("aborts in-flight requests when close() starts and runs plugin close handlers", async () => {
     const app = new Orvaxis()
     const closed: string[] = []
