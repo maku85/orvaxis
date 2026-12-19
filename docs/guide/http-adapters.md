@@ -6,9 +6,9 @@ An adapter connects Orvaxis to a Node.js HTTP framework: it turns the incoming r
 
 | Adapter | Create with | Peer dependency | Tested against |
 |---|---|---|---|
-| Express | `createExpressServer` from `orvaxis/express` | `express ^4.20 \|\| ^5` (types: `@types/express`) | Express 4.22 and 5.2 |
-| Fastify | `createFastifyServer` from `orvaxis/fastify` | `fastify ^5` | Fastify 5.8 |
-| Node.js `http` | `createNodeServer` from `orvaxis/node` | none | Node.js 22.13 and 24 |
+| Express | `createExpressServer` from `orvaxis/express` | `express ^4.20 \|\| ^5` (types: `@types/express`) | Express 4.22 and 5.3 |
+| Fastify | `createFastifyServer` from `orvaxis/fastify` | `fastify ^5` | Fastify 5.12 |
+| Node.js `http` | `createNodeServer` from `orvaxis/node` | none | Node.js 22.13, 24 and 26 |
 
 ```bash
 npm install orvaxis express           # or: npm install orvaxis fastify
@@ -99,7 +99,7 @@ Neither framework's route trie or compiled validation is used for Orvaxis routes
 
 ## Query string parsing differs between adapters
 
-`ctx.req.query` is typed as `Record<string, string | string[]>` on both adapters, but Express's default query parser (`qs`, in "extended" mode) does not actually guarantee that shape: bracket notation is parsed into **nested objects**.
+`ctx.req.query` is typed as `Record<string, string | string[]>` on both adapters, but Express 4's default query parser (`qs`, in "extended" mode) does not actually guarantee that shape: bracket notation is parsed into **nested objects**. Express 5 defaults to the "simple" parser, which does not nest.
 
 ```
 GET /search?filter[status]=active
@@ -107,13 +107,14 @@ GET /search?filter[status]=active
 
 | Adapter | `ctx.req.query.filter` |
 |---|---|
-| Express (default) | `{ status: "active" }` — an object, not a string |
+| Express 4 (default) | `{ status: "active" }` — an object, not a string |
+| Express 5 (default) | `"active"` under the literal key `"filter[status]"` |
 | Fastify (default) | `"active"` under the literal key `"filter[status]"` — brackets are not special |
 
-Code that reads a query value directly and assumes it's a string (`ctx.req.query.filter.toUpperCase()`) compiles under the declared type but can throw at runtime on Express if a client sends bracketed keys. Two ways to avoid this:
+Code that reads a query value directly and assumes it's a string (`ctx.req.query.filter.toUpperCase()`) compiles under the declared type but can throw at runtime on Express 4, or on Express 5 with the "extended" parser, if a client sends bracketed keys. Two ways to avoid this:
 
 - Validate query params with `route.schema.query` (see [Typed input validation](./typed-validation.md)) — this reshapes and checks `ctx.req.query` at the boundary regardless of adapter.
-- Or, if you don't use query schemas and want the declared type to actually hold, switch Express to the non-nesting parser: `expressApp.set("query parser", "simple")` before passing it to `createExpressServer`. This affects the whole Express app instance, including any routes you mount outside Orvaxis, so prefer it only when you control the entire app.
+- Or, if you don't use query schemas and want the declared type to actually hold, switch Express 4 to the non-nesting parser: `expressApp.set("query parser", "simple")` before passing it to `createExpressServer`. This affects the whole Express app instance, including any routes you mount outside Orvaxis, so prefer it only when you control the entire app.
 
 ## Body size limits
 

@@ -18,19 +18,20 @@ const blocks = (text: string, kind: string, lang: string) =>
   ].map((match) => ({ id: match[1], printed: match[2] }))
 
 describe("printed records", () => {
-  it.each(
-    observedScenarios.map((s) => s.id)
-  )("observability scenario %s matches the runtime", async (id) => {
-    const scenario = observedScenarios.find((s) => s.id === id)
-    if (!scenario) throw new Error("unknown scenario")
-    const printed = blocks(read("observability"), "observability", "json").filter(
-      (b) => b.id === id
-    )
-    expect(printed).toHaveLength(1)
-    expect(JSON.parse(printed[0].printed)).toEqual(
-      JSON.parse(JSON.stringify(compact(await observe(scenario))))
-    )
-  })
+  it.each(observedScenarios.map((s) => s.id))(
+    "observability scenario %s matches the runtime",
+    async (id) => {
+      const scenario = observedScenarios.find((s) => s.id === id)
+      if (!scenario) throw new Error("unknown scenario")
+      const printed = blocks(read("observability"), "observability", "json").filter(
+        (b) => b.id === id
+      )
+      expect(printed).toHaveLength(1)
+      expect(JSON.parse(printed[0].printed)).toEqual(
+        JSON.parse(JSON.stringify(compact(await observe(scenario))))
+      )
+    }
+  )
 
   it.each(otelScenarios.map((s) => s.id))("span outline %s matches the plugin", async (id) => {
     const scenario = otelScenarios.find((s) => s.id === id)

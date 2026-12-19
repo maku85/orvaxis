@@ -77,31 +77,28 @@ describe("testRequest", () => {
   })
 
   describe("error paths", () => {
-    it.each([
-      null,
-      undefined,
-      false,
-      0,
-      "",
-    ])("reports 500 even when the thrown value is %s", async (value) => {
-      const app = new Orvaxis()
-      app.group({
-        prefix: "/api",
-        routes: [
-          {
-            method: "GET",
-            path: "/fail",
-            handler: () => {
-              throw value
+    it.each([null, undefined, false, 0, ""])(
+      "reports 500 even when the thrown value is %s",
+      async (value) => {
+        const app = new Orvaxis()
+        app.group({
+          prefix: "/api",
+          routes: [
+            {
+              method: "GET",
+              path: "/fail",
+              handler: () => {
+                throw value
+              },
             },
-          },
-        ],
-      })
-      const result = await testRequest(app, { path: "/api/fail" })
-      expect(result.status).toBe(500)
-      expect(result.error).toBe(value)
-      expect(result.ctx?.meta.trace?.outcome).toBe("error")
-    })
+          ],
+        })
+        const result = await testRequest(app, { path: "/api/fail" })
+        expect(result.status).toBe(500)
+        expect(result.error).toBe(value)
+        expect(result.ctx?.meta.trace?.outcome).toBe("error")
+      }
+    )
 
     it("returns status 404 and an error when no route matches", async () => {
       const res = await testRequest(makeApp(), { path: "/not-found" })

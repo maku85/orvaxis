@@ -282,8 +282,7 @@ export interface StandardSchemaV1<Input = unknown, Output = Input> {
  * object has both, the Standard Schema is used.
  */
 export type SchemaField<TOutput = unknown> =
-  | StandardSchemaV1<unknown, TOutput>
-  | { parse(data: unknown): TOutput }
+  StandardSchemaV1<unknown, TOutput> | { parse(data: unknown): TOutput }
 
 export type RouteSchema = {
   body?: SchemaField

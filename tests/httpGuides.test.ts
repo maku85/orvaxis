@@ -1,6 +1,8 @@
 import { spawn } from "node:child_process"
 import { readFileSync } from "node:fs"
 import express from "express"
+import express4 from "express4"
+import express5 from "express5"
 import Fastify from "fastify"
 import { afterEach, describe, expect, it } from "vitest"
 import { type AdapterName, runLifecycle } from "../examples/http-lifecycle"
@@ -43,18 +45,19 @@ function echoApp() {
 }
 
 describe("observed lifecycle results printed in the guide", () => {
-  it.each([
-    "express",
-    "fastify",
-  ] as AdapterName[])("%s matches the guide's tables", async (adapter) => {
-    const result = (await runLifecycle(adapter)) as Record<string, Record<string, unknown>>
-    const printed = JSON.parse(
-      /<!-- lifecycle -->\n```json\n([\s\S]*?)\n```/.exec(read("timeouts-and-shutdown"))?.[1] ??
-        "null"
-    )
-    expect(printed).not.toBeNull()
-    expect(result).toEqual(printed)
-  }, 30_000)
+  it.each(["express", "fastify"] as AdapterName[])(
+    "%s matches the guide's tables",
+    async (adapter) => {
+      const result = (await runLifecycle(adapter)) as Record<string, Record<string, unknown>>
+      const printed = JSON.parse(
+        /<!-- lifecycle -->\n```json\n([\s\S]*?)\n```/.exec(read("timeouts-and-shutdown"))?.[1] ??
+          "null"
+      )
+      expect(printed).not.toBeNull()
+      expect(result).toEqual(printed)
+    },
+    30_000
+  )
 
   it("behaves the same on both adapters", async () => {
     expect(await runLifecycle("express")).toEqual(await runLifecycle("fastify"))
@@ -129,10 +132,15 @@ describe("mounting and parsing rules in the adapters guide", () => {
   })
 
   it("parses bracketed query keys differently per adapter", async () => {
-    const e = await listen(createExpressServer(echoApp(), express()))
+    // Express 4 defaults to the "extended" parser, Express 5 to "simple".
+    const e4 = await listen(createExpressServer(echoApp(), express4() as never))
+    const e5 = await listen(createExpressServer(echoApp(), express5()))
     const f = await listen(createFastifyServer(echoApp(), Fastify()))
-    expect(await (await fetch(`${e}/api/query?filter[status]=active`)).json()).toEqual({
+    expect(await (await fetch(`${e4}/api/query?filter[status]=active`)).json()).toEqual({
       query: { filter: { status: "active" } },
+    })
+    expect(await (await fetch(`${e5}/api/query?filter[status]=active`)).json()).toEqual({
+      query: { "filter[status]": "active" },
     })
     expect(await (await fetch(`${f}/api/query?filter[status]=active`)).json()).toEqual({
       query: { "filter[status]": "active" },

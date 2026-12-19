@@ -249,21 +249,22 @@ describe.each(kinds)("%s adapter behavior", (kind) => {
   })
 })
 
-describe.each(
-  kinds.filter((kind) => kind !== "express-guard")
-)("%s adapter after the response", (kind) => {
-  it("keeps one response and logs the failure when the handler throws after sending", async () => {
-    const probe = makeProbe()
-    const app = makeApp(kind, probe, (() => ({ allow: true })) as never, { afterSend: true })
-    const { url } = await start(kind, app, probe)
+describe.each(kinds.filter((kind) => kind !== "express-guard"))(
+  "%s adapter after the response",
+  (kind) => {
+    it("keeps one response and logs the failure when the handler throws after sending", async () => {
+      const probe = makeProbe()
+      const app = makeApp(kind, probe, (() => ({ allow: true })) as never, { afterSend: true })
+      const { url } = await start(kind, app, probe)
 
-    const response = await fetch(`${url}/api/documents/1`)
-    expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ ok: true })
-    await vi.waitFor(() => expect(probe.logger.error).toHaveBeenCalledTimes(1))
-    expect(probe.handlerCalls).toBe(1)
-  })
-})
+      const response = await fetch(`${url}/api/documents/1`)
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual({ ok: true })
+      await vi.waitFor(() => expect(probe.logger.error).toHaveBeenCalledTimes(1))
+      expect(probe.handlerCalls).toBe(1)
+    })
+  }
+)
 
 describe.runIf(kinds.includes("express-guard"))("express guard on a mounted prefix", () => {
   it("leaves no listeners on the response after completion, denial or timeout", async () => {

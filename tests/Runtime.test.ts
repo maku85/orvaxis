@@ -589,27 +589,26 @@ describe("Runtime", () => {
   })
 
   describe("hooks", () => {
-    it.each([
-      "onRequest",
-      "beforePipeline",
-      "beforeHandler",
-    ] as const)("%s stops application phases after a hook sends a response", async (hookName) => {
-      const runtime = new Runtime()
-      const handler = vi.fn()
-      const afterHandler = vi.fn()
-      const afterPipeline = vi.fn()
-      runtime.router.group(makeGroup("/api", { handler }))
-      runtime.hooks.on(hookName, (ctx) => ctx.res.status(201).json({ stopped: true }))
-      runtime.hooks.on("afterHandler", afterHandler)
-      runtime.hooks.on("afterPipeline", afterPipeline)
+    it.each(["onRequest", "beforePipeline", "beforeHandler"] as const)(
+      "%s stops application phases after a hook sends a response",
+      async (hookName) => {
+        const runtime = new Runtime()
+        const handler = vi.fn()
+        const afterHandler = vi.fn()
+        const afterPipeline = vi.fn()
+        runtime.router.group(makeGroup("/api", { handler }))
+        runtime.hooks.on(hookName, (ctx) => ctx.res.status(201).json({ stopped: true }))
+        runtime.hooks.on("afterHandler", afterHandler)
+        runtime.hooks.on("afterPipeline", afterPipeline)
 
-      const ctx = await runtime.execute(makeReq("/api/resource"), makeRes())
+        const ctx = await runtime.execute(makeReq("/api/resource"), makeRes())
 
-      expect(handler).not.toHaveBeenCalled()
-      expect(afterHandler).not.toHaveBeenCalled()
-      expect(afterPipeline).toHaveBeenCalledOnce()
-      expect(ctx.meta.trace?.endTime).toBeDefined()
-    })
+        expect(handler).not.toHaveBeenCalled()
+        expect(afterHandler).not.toHaveBeenCalled()
+        expect(afterPipeline).toHaveBeenCalledOnce()
+        expect(ctx.meta.trace?.endTime).toBeDefined()
+      }
+    )
 
     it("triggers onRequest hook", async () => {
       const runtime = new Runtime()
@@ -754,51 +753,49 @@ describe("Runtime", () => {
       expect(captured?.meta.trace?.events.at(-1)?.type).toBe("RUNTIME_ERROR")
     })
 
-    it.each([
-      "policy",
-      "middleware",
-      "beforePipeline",
-      "handler",
-    ] as const)("finalizes failures raised in the %s phase", async (phase) => {
-      const runtime = new Runtime()
-      const failure = new Error(`${phase} failed`)
-      const afterPipeline = vi.fn()
-      let captured: OrvaxisContext | undefined
-      runtime.router.group(
-        makeGroup("/api", {
-          handler: async () => {
-            if (phase === "handler") throw failure
-          },
-        })
-      )
-      if (phase === "policy") {
-        runtime.policies.register({
-          name: "failing",
-          evaluate: () => {
+    it.each(["policy", "middleware", "beforePipeline", "handler"] as const)(
+      "finalizes failures raised in the %s phase",
+      async (phase) => {
+        const runtime = new Runtime()
+        const failure = new Error(`${phase} failed`)
+        const afterPipeline = vi.fn()
+        let captured: OrvaxisContext | undefined
+        runtime.router.group(
+          makeGroup("/api", {
+            handler: async () => {
+              if (phase === "handler") throw failure
+            },
+          })
+        )
+        if (phase === "policy") {
+          runtime.policies.register({
+            name: "failing",
+            evaluate: () => {
+              throw failure
+            },
+          })
+        }
+        if (phase === "middleware")
+          runtime.pipeline.use(() => {
             throw failure
-          },
+          })
+        if (phase === "beforePipeline")
+          runtime.hooks.on("beforePipeline", () => {
+            throw failure
+          })
+        runtime.hooks.on("onError", (ctx) => {
+          captured = ctx
         })
+        runtime.hooks.on("afterPipeline", afterPipeline)
+
+        await expect(runtime.execute(makeReq("/api/resource"), makeRes())).rejects.toBe(failure)
+
+        expect(captured?.meta.trace?.outcome).toBe("error")
+        expect(captured?.meta.trace?.endTime).toBeDefined()
+        expect(captured?.meta.trace?.events.at(-1)?.type).toBe("RUNTIME_ERROR")
+        expect(afterPipeline).not.toHaveBeenCalled()
       }
-      if (phase === "middleware")
-        runtime.pipeline.use(() => {
-          throw failure
-        })
-      if (phase === "beforePipeline")
-        runtime.hooks.on("beforePipeline", () => {
-          throw failure
-        })
-      runtime.hooks.on("onError", (ctx) => {
-        captured = ctx
-      })
-      runtime.hooks.on("afterPipeline", afterPipeline)
-
-      await expect(runtime.execute(makeReq("/api/resource"), makeRes())).rejects.toBe(failure)
-
-      expect(captured?.meta.trace?.outcome).toBe("error")
-      expect(captured?.meta.trace?.endTime).toBeDefined()
-      expect(captured?.meta.trace?.events.at(-1)?.type).toBe("RUNTIME_ERROR")
-      expect(afterPipeline).not.toHaveBeenCalled()
-    })
+    )
 
     it("preserves the request error when an onError hook and its logger throw", async () => {
       const original = new Error("original request failure")
@@ -954,36 +951,35 @@ describe("Runtime", () => {
       expect(ctx.meta.trace?.endTime).toBeDefined()
     })
 
-    it.each([
-      "global",
-      "group",
-      "route",
-    ] as const)("stops later phases when %s middleware sends a response, even if it calls next()", async (layer) => {
-      const runtime = new Runtime()
-      const handler = vi.fn()
-      const afterPipeline = vi.fn()
-      const stop: Middleware = async (ctx, next) => {
-        ctx.res.status(202).json({ stopped: true })
-        await next()
+    it.each(["global", "group", "route"] as const)(
+      "stops later phases when %s middleware sends a response, even if it calls next()",
+      async (layer) => {
+        const runtime = new Runtime()
+        const handler = vi.fn()
+        const afterPipeline = vi.fn()
+        const stop: Middleware = async (ctx, next) => {
+          ctx.res.status(202).json({ stopped: true })
+          await next()
+        }
+        if (layer === "global") runtime.pipeline.use(stop)
+        runtime.router.group(
+          makeGroup("/api", {
+            handler,
+            groupMiddleware: layer === "group" ? [stop] : undefined,
+            middleware: layer === "route" ? [stop] : undefined,
+          })
+        )
+        runtime.hooks.on("afterPipeline", afterPipeline)
+
+        const res = makeRes()
+        const ctx = await runtime.execute(makeReq("/api/resource"), res)
+
+        expect(res.statusCode).toBe(202)
+        expect(handler).not.toHaveBeenCalled()
+        expect(afterPipeline).toHaveBeenCalledOnce()
+        expect(ctx.meta.trace?.endTime).toBeDefined()
       }
-      if (layer === "global") runtime.pipeline.use(stop)
-      runtime.router.group(
-        makeGroup("/api", {
-          handler,
-          groupMiddleware: layer === "group" ? [stop] : undefined,
-          middleware: layer === "route" ? [stop] : undefined,
-        })
-      )
-      runtime.hooks.on("afterPipeline", afterPipeline)
-
-      const res = makeRes()
-      const ctx = await runtime.execute(makeReq("/api/resource"), res)
-
-      expect(res.statusCode).toBe(202)
-      expect(handler).not.toHaveBeenCalled()
-      expect(afterPipeline).toHaveBeenCalledOnce()
-      expect(ctx.meta.trace?.endTime).toBeDefined()
-    })
+    )
   })
 
   describe("param routing", () => {

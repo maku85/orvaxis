@@ -274,19 +274,19 @@ describe("PolicyEngine", () => {
     expect(called).toBe(true)
   })
 
-  it.each([
-    "g",
-    "y",
-  ] as const)("resets RegExp lastIndex for repeated %s scope checks", async (flag) => {
-    const engine = new PolicyEngine()
-    const evaluate = vi.fn(async () => ({ allow: true as const }))
-    engine.register(makePolicy({ scope: { path: new RegExp("^/api", flag) }, evaluate }))
+  it.each(["g", "y"] as const)(
+    "resets RegExp lastIndex for repeated %s scope checks",
+    async (flag) => {
+      const engine = new PolicyEngine()
+      const evaluate = vi.fn(async () => ({ allow: true as const }))
+      engine.register(makePolicy({ scope: { path: new RegExp("^/api", flag) }, evaluate }))
 
-    await engine.evaluate(makeCtx("/api/one"))
-    await engine.evaluate(makeCtx("/api/two"))
+      await engine.evaluate(makeCtx("/api/one"))
+      await engine.evaluate(makeCtx("/api/two"))
 
-    expect(evaluate).toHaveBeenCalledTimes(2)
-  })
+      expect(evaluate).toHaveBeenCalledTimes(2)
+    }
+  )
 
   it("stops evaluation and throws on first denial", async () => {
     const engine = new PolicyEngine()
