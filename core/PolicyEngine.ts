@@ -142,10 +142,8 @@ export function recordPolicyDecision(
     mode: options.mode ?? "summary",
   }
   traceStates.set(ctx, state)
-  const requestedLimit = options.maxEvents ?? 100
-  const limit = Number.isFinite(requestedLimit)
-    ? Math.min(1000, Math.max(1, Math.floor(requestedLimit)))
-    : 100
+  // The runtime normalizes maxEvents once, in its constructor.
+  const limit = options.maxEvents ?? 100
   state.limit = limit
   // The decision that stopped the request is always kept, even beyond the limit. A request
   // stops at its first terminal decision, so this adds at most one event.
@@ -177,20 +175,16 @@ export function recordPolicyDecision(
   ctx.meta.tracer?.event("POLICY_DECISION", meta)
 }
 
+/** How a scope path is shown in traces and route inspection. */
+export function describeScopePath(path: NonNullable<PolicyScope["path"]>): string {
+  return typeof path === "function" ? "predicate" : path instanceof RegExp ? path.toString() : path
+}
+
 function describeScope(scope: PolicyScope | undefined): PolicyDecision["scope"] {
   if (!scope) return undefined
   const path = scope.path
   return {
-    ...(path !== undefined
-      ? {
-          path:
-            typeof path === "function"
-              ? "predicate"
-              : path instanceof RegExp
-                ? path.toString()
-                : path,
-        }
-      : {}),
+    ...(path !== undefined ? { path: describeScopePath(path) } : {}),
     ...(scope.method ? { method: scope.method } : {}),
   }
 }
