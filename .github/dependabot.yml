@@ -20,6 +20,12 @@ updates:
         dependency-type: development
         update-types: [minor, patch]
     ignore:
+      # Vitest 5 rewrote the benchmark API (bench() inside tests, no --outputJson, partly
+      # experimental): moving means rewriting benchmarks/. The 4.x line is still maintained.
+      - dependency-name: "vitest"
+        update-types: [version-update:semver-major]
+      - dependency-name: "@vitest/*"
+        update-types: [version-update:semver-major]
       # Pinned to an exact 2.0 alpha: alphas may break, so each bump is a deliberate change.
       - dependency-name: "vitepress"
       # Aliases that pin a peer major for the compatibility tests: only minor and patch updates.
