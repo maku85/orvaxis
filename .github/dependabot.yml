@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: npm # also handles pnpm-lock.yaml
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      vitest:
+        patterns: ["vitest", "@vitest/*"] # must stay on the same version
+      dev-minor-patch:
+        dependency-type: development
+        update-types: [minor, patch]
+    ignore:
+      # Aliases that pin a peer major for the compatibility tests: only minor and patch updates.
+      - dependency-name: "express4"
+        update-types: [version-update:semver-major]
+      - dependency-name: "@types/express4"
+        update-types: [version-update:semver-major]
+      - dependency-name: "express5"
+        update-types: [version-update:semver-major]

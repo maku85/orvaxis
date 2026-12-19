@@ -4,77 +4,80 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  ci:
-    name: Check, type-check, test & build
+  lint:
+    name: Lint and type-check
     runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        # Declared minimum and the latest LTS line at the time of writing.
-        node-version: ["22.13.0", "24"]
-
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # version from package.json "packageManager"
+      - uses: actions/setup-node@v7
         with:
-          version: 11.1.2
-
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node-version }}
+          node-version: 24
           cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Lint and format check
-        run: pnpm check
-
-      - name: Type-check
-        run: pnpm tsc --noEmit
-
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
       - name: Type-check API examples
         run: pnpm typecheck:tests
-
+      - name: Type-check the Express adapter against Express 4 types
+        run: pnpm typecheck:compat
       - name: Documentation snippets match their examples
         run: pnpm check:snippets
 
-      - name: Type-check the Express adapter against Express 4 types
-        run: pnpm typecheck:compat
+  test:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # The declared minimum (engines.node) and the current lines.
+        node: ["22.13.0", 24, 26]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
 
       - name: HTTP adapter matrix (Express 4, Express 5, Fastify 5)
         run: pnpm test:compat
-
       - name: Check multi-tenant demo policies and permission matrix
         run: pnpm check:tenant-demo
-
       - name: Compare route protections with the committed baseline
         run: pnpm check:protection
-
       - name: Upload route protection report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: route-protection-report-node-${{ matrix.node-version }}
+          name: route-protection-report-node-${{ matrix.node }}
           path: protection-report/
           if-no-files-found: ignore
-
       - name: Smoke-test the examples the catalog lists
         run: pnpm test:examples
-
-      - name: Test
-        run: pnpm test:coverage
-
-      - name: Build package
-        run: pnpm build
-
+      # Coverage thresholds on one leg only.
+      - run: ${{ matrix.node == 24 && 'pnpm test:coverage' || 'pnpm test' }}
+      - run: pnpm build
       - name: Verify the packed tarball in isolated consumers
         run: pnpm check:package
-
       - name: Run the README quickstart in a clean project
         run: pnpm check:quickstart
+
+  # Single required check for branch rules, so changing the matrix needs no settings change.
+  ci-passed:
+    name: CI passed
+    if: always()
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: All jobs succeeded
+        run: test "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}" = false
