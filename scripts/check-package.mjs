@@ -12,7 +12,7 @@ import { spawnSync } from "node:child_process"
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { createRequire } from "node:module"
 import { tmpdir } from "node:os"
-import { join, resolve, sep } from "node:path"
+import { dirname, join, resolve, sep } from "node:path"
 
 const noPeers = process.argv.includes("--no-peers")
 const repo = resolve(".")
@@ -127,7 +127,8 @@ try {
 
   // Types for the declared minimum Node line (engines.node >=22.13.0).
   const typesNode = "22"
-  const tsc = repoRequire.resolve("typescript/bin/tsc")
+  // TypeScript 7 exports no "bin/tsc" subpath: locate it from package.json, which every version exports.
+  const tsc = join(dirname(repoRequire.resolve("typescript/package.json")), "bin/tsc")
 
   function createConsumer(name, peers) {
     const directory = join(root, name)
