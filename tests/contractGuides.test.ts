@@ -46,29 +46,35 @@ describe("printed results", () => {
     }
   })
 
-  it.each(
-    contractScenarios.map((scenario) => scenario.id)
-  )("scenario %s matches the runtime", async (id) => {
-    const scenario = contractScenarios.find((candidate) => candidate.id === id)
-    if (!scenario) throw new Error("unknown scenario")
-    const live = JSON.parse(JSON.stringify(await runContract(scenario)))
-    for (const block of blocks.filter((candidate) => candidate.id === id)) {
-      const expected = Object.fromEntries(
-        block.fields
-          .filter(
-            (field) =>
-              live[field] !== undefined && !(Array.isArray(live[field]) && live[field].length === 0)
-          )
-          .map((field) => [field, live[field]])
-      )
-      // An empty list (for example `events: []`) may be printed to make the point or left out.
-      const withoutEmpty = (value: Record<string, unknown>) =>
-        Object.fromEntries(
-          Object.entries(value).filter(([, entry]) => !(Array.isArray(entry) && entry.length === 0))
+  it.each(contractScenarios.map((scenario) => scenario.id))(
+    "scenario %s matches the runtime",
+    async (id) => {
+      const scenario = contractScenarios.find((candidate) => candidate.id === id)
+      if (!scenario) throw new Error("unknown scenario")
+      const live = JSON.parse(JSON.stringify(await runContract(scenario)))
+      for (const block of blocks.filter((candidate) => candidate.id === id)) {
+        const expected = Object.fromEntries(
+          block.fields
+            .filter(
+              (field) =>
+                live[field] !== undefined &&
+                !(Array.isArray(live[field]) && live[field].length === 0)
+            )
+            .map((field) => [field, live[field]])
         )
-      expect(withoutEmpty(block.printed), `${block.guide} (${id})`).toEqual(withoutEmpty(expected))
+        // An empty list (for example `events: []`) may be printed to make the point or left out.
+        const withoutEmpty = (value: Record<string, unknown>) =>
+          Object.fromEntries(
+            Object.entries(value).filter(
+              ([, entry]) => !(Array.isArray(entry) && entry.length === 0)
+            )
+          )
+        expect(withoutEmpty(block.printed), `${block.guide} (${id})`).toEqual(
+          withoutEmpty(expected)
+        )
+      }
     }
-  })
+  )
 
   it("prints the OpenAPI excerpts that the generator produces", () => {
     const document = buildExampleDocument() as unknown as {

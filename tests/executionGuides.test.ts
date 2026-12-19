@@ -36,16 +36,17 @@ describe("observed orders in the guides", () => {
     )
   })
 
-  it.each(
-    orderScenarios.map((scenario) => scenario.id)
-  )("scenario %s matches the runtime", async (id) => {
-    const scenario = orderScenarios.find((candidate) => candidate.id === id)
-    if (!scenario) throw new Error("unknown scenario")
-    const { events } = await observe(scenario)
-    for (const block of blocks.filter((candidate) => candidate.id === id)) {
-      expect(block.printed, `${block.guide} (${id})`).toBe(events.join("\n"))
+  it.each(orderScenarios.map((scenario) => scenario.id))(
+    "scenario %s matches the runtime",
+    async (id) => {
+      const scenario = orderScenarios.find((candidate) => candidate.id === id)
+      if (!scenario) throw new Error("unknown scenario")
+      const { events } = await observe(scenario)
+      for (const block of blocks.filter((candidate) => candidate.id === id)) {
+        expect(block.printed, `${block.guide} (${id})`).toBe(events.join("\n"))
+      }
     }
-  })
+  )
 
   it("keeps the documented outcomes of each ending", async () => {
     const statuses = Object.fromEntries(
