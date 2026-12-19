@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`node:http` adapter: the timeout did not cover reading the request body** — the body was read before the deadline started, so a client sending it slowly held the request until Node's own `requestTimeout` (300 s by default), whatever the adapter's `timeout`. Reading the body now counts toward the deadline: the client gets the timeout status (`503` by default), the handler does not run, and the connection is closed, as it is for any error answered before the body was fully read (a `413` included).
+
 ## [0.6.1] - 2026-12-19
 
 ### Security

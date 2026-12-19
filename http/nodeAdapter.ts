@@ -173,18 +173,24 @@ export function createNodeServer(app: Orvaxis, options: NodeAdapterOptions = {})
       const method = req.method ?? "GET"
       // The route is known before the body is read, so its own limits apply exactly.
       const settings = app.routeSettings({ method, path })
-      const adapted: OrvaxisRequest = {
-        path,
-        method,
-        headers: req.headers,
-        query: parseQuery(queryStart === -1 ? "" : url.slice(queryStart + 1)),
-        body: await readJsonBody(req, settings?.bodyLimit ?? bodyLimit),
-        id: requestId,
-        signal: controller.signal,
-        raw: req,
+      // Reading the body counts toward the timeout: a client that sends it slowly is cut off too.
+      const run = async () => {
+        const body = await readJsonBody(req, settings?.bodyLimit ?? bodyLimit)
+        if (controller.signal.aborted) return
+        const adapted: OrvaxisRequest = {
+          path,
+          method,
+          headers: req.headers,
+          query: parseQuery(queryStart === -1 ? "" : url.slice(queryStart + 1)),
+          body,
+          id: requestId,
+          signal: controller.signal,
+          raw: req,
+        }
+        await app.handle(adapted, wrapped)
       }
       const routeTimeout = settings?.timeout ?? timeoutMs
-      const handlePromise = app.handle(adapted, wrapped)
+      const handlePromise = run()
       if (routeTimeout > 0) {
         await withTimeout(
           handlePromise,
@@ -199,6 +205,8 @@ export function createNodeServer(app: Orvaxis, options: NodeAdapterOptions = {})
         await handlePromise
       }
     } catch (err) {
+      // An unread body would keep the connection busy after the answer: close it instead.
+      if (!req.complete) res.shouldKeepAlive = false
       if (!wrapped.sent && !res.headersSent) {
         sendRenderedError(
           wrapped,

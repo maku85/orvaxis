@@ -30,7 +30,7 @@ app.group({
 })
 ```
 
-- `timeout` (milliseconds) replaces the adapter's `timeout` for that route; `0` disables the deadline for it. The route wins over its group, the nearest group over its parent, and the adapter's option applies when none is set. All three adapters apply it, and so does the Express policy guard.
+- `timeout` (milliseconds) replaces the adapter's `timeout` for that route; `0` disables the deadline for it. The route wins over its group, the nearest group over its parent, and the adapter's option applies when none is set. All three adapters apply it, and so does the Express policy guard. On the `node:http` adapter the deadline also covers reading the request body, so a client that sends it slowly gets the timeout status and its connection is closed; on Express and Fastify the framework reads the body before Orvaxis starts the clock.
 - `bodyLimit` (bytes) is the largest request body the route accepts; a larger one gets `413` with code `BODY_TOO_LARGE` before any policy or handler runs. The `node:http` adapter enforces it exactly, and a route can raise the limit above the adapter's `bodyLimit`. On Express and Fastify the framework parses the body first under its own limit (`express.json({ limit })`, Fastify's `bodyLimit`), so a route can only **lower** it, and the check compares the declared `Content-Length` (or, for a chunked upload, the size of the parsed body re-serialized, which is close but not byte-exact). To accept a larger body on a route, raise the framework's limit.
 - Invalid values (negative, `NaN`, not a number) are rejected when the group is registered, naming the route.
 
