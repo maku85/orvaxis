@@ -144,7 +144,7 @@ const handler = async (ctx: OrvaxisContext<AuthState>) => {
 }
 ```
 
-`scope.method` is typed as `HttpMethod` (always uppercase). The request method is normalised to uppercase before the comparison, so a request arriving as `"get"` still matches a scope with `method: "GET"`.
+`scope.method` is typed as `HttpMethod` (always uppercase). The request method is normalised to uppercase before the comparison, so a request arriving as `"get"` still matches a scope with `method: "GET"`. A `HEAD` request answered by a `GET` route (there is no `HEAD` route for the path) runs the `GET` handler, so it also matches `method: "GET"`; a `method: "HEAD"` scope matches only `HEAD` requests.
 
 `scope.path` supports three forms:
 

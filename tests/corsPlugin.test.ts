@@ -54,6 +54,18 @@ describe("corsPlugin", () => {
       expect(res.headers["Access-Control-Allow-Origin"]).toBe("https://app.example.com")
     })
 
+    it("allows the same origin on every request with a global (/g) RegExp", async () => {
+      const app = makeApp()
+      app.register(corsPlugin({ origin: /^https:\/\/app\.example\.com$/g }))
+      for (let i = 0; i < 3; i++) {
+        const res = await testRequest(app, {
+          path: "/api/resource",
+          headers: { origin: "https://app.example.com" },
+        })
+        expect(res.headers["Access-Control-Allow-Origin"]).toBe("https://app.example.com")
+      }
+    })
+
     it("does not set ACAO when origin does not match the allow-list", async () => {
       const app = makeApp()
       app.register(corsPlugin({ origin: "https://trusted.com" }))

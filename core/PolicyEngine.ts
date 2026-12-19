@@ -34,8 +34,13 @@ function sortPoliciesWithIndex(policies: Policy[]): { policy: Policy; index: num
 export function matchesPolicyScope(scope: PolicyScope | undefined, ctx: OrvaxisContext): boolean {
   if (!scope) return true
 
-  if (scope.method && ctx.req.method.toUpperCase() !== scope.method.toUpperCase()) {
-    return false
+  if (scope.method) {
+    const scoped = scope.method.toUpperCase()
+    const method = ctx.req.method.toUpperCase()
+    // A HEAD request runs the GET route's handler, so it must meet the policies scoped to GET.
+    const headOnGetRoute =
+      method === "HEAD" && scoped === "GET" && ctx.meta.route?.route.method === "GET"
+    if (method !== scoped && !headOnGetRoute) return false
   }
 
   if (scope.path) {

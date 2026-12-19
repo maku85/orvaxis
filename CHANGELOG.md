@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- **A `HEAD` request skipped policies scoped to `GET`** — a `HEAD` request to a `GET` route runs that route's handler, but a policy with `scope: { method: "GET" }` compared the request method (`HEAD`) with the scope and was skipped. The handler ran without the policy and the response revealed headers such as `Content-Length`. Such a policy now applies to `HEAD` requests served by the `GET` route, also in the Express policy guard. `inspectRoutes()` reports it as `always` instead of `conditional` (`method-alias`), so `denyByDefault` and `unprotectedRoutes()` count it as coverage, and a protection report baseline shows it as strengthened, never as a violation. `unprotectedRoutes()` already listed these routes, so applications with `denyByDefault: true` were not affected.
+
 ### Changed
 
 - **Documentation site on VitePress 2.0 (alpha.21, pinned)** — the 1.x line has had no release since August 2025 and bundles vite 5, which has unpatched advisories. Only the docs build changes; the package is unaffected.
@@ -17,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`corsPlugin` refused every other request with a global RegExp origin** — a RegExp with the `g` or `y` flag keeps `lastIndex` between calls, so the same allowed origin alternated between allowed and refused. `lastIndex` is now reset around each test, as policy path scopes already did.
 - **Query parsing guide was wrong for Express 5** — the adapters guide said Express parses `filter[status]=active` into a nested object by default. That is true only for Express 4: Express 5 defaults to the `simple` parser and keeps the literal key. The guide and its test now cover both majors.
 
 ## [0.6.0] - 2026-10-22
