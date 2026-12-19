@@ -20,6 +20,8 @@ updates:
         dependency-type: development
         update-types: [minor, patch]
     ignore:
+      # Pinned to an exact 2.0 alpha: alphas may break, so each bump is a deliberate change.
+      - dependency-name: "vitepress"
       # Aliases that pin a peer major for the compatibility tests: only minor and patch updates.
       - dependency-name: "express4"
         update-types: [version-update:semver-major]
