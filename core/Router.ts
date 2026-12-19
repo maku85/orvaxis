@@ -221,14 +221,12 @@ function scopeApplicability(
   if (!scope) return { status: "always", reason: "no-scope" }
   if (scope.method) {
     const scopedMethod = scope.method.toUpperCase()
-    const methodMatches = scopedMethod === routeMethod.toUpperCase()
-    const matchesHeadFallback =
-      routeMethod === "GET" && scopedMethod === "HEAD" && headFallbackAvailable
-    if (!methodMatches && !matchesHeadFallback) {
-      return { status: "never", reason: "method-mismatch" }
-    }
-    if (routeMethod === "GET" && headFallbackAvailable) {
+    // A GET scope also covers HEAD requests served by the GET route; a HEAD scope covers only them.
+    if (routeMethod === "GET" && scopedMethod === "HEAD" && headFallbackAvailable) {
       return { status: "conditional", reason: "method-alias" }
+    }
+    if (scopedMethod !== routeMethod.toUpperCase()) {
+      return { status: "never", reason: "method-mismatch" }
     }
   }
   const scopePath = scope.path

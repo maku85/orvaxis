@@ -18,7 +18,13 @@ function resolveOrigin(
   if (!requestOrigin) return null
   if (typeof origin === "string") return requestOrigin === origin ? requestOrigin : null
   if (Array.isArray(origin)) return origin.includes(requestOrigin) ? requestOrigin : null
-  if (origin instanceof RegExp) return origin.test(requestOrigin) ? requestOrigin : null
+  if (origin instanceof RegExp) {
+    // A /g or /y RegExp keeps lastIndex between calls; reset it so every request is tested alike.
+    origin.lastIndex = 0
+    const allowed = origin.test(requestOrigin)
+    origin.lastIndex = 0
+    return allowed ? requestOrigin : null
+  }
   return null
 }
 

@@ -84,7 +84,7 @@ describe("Orvaxis.inspectRoutes", () => {
     })
   })
 
-  it("reports GET policy scopes conditionally when implicit HEAD fallback is possible", () => {
+  it("reports a HEAD scope conditionally on a GET route, and a GET scope as always applying", () => {
     const app = new Orvaxis()
     app.policy({ name: "get-only", scope: { method: "GET" }, evaluate: () => ({ allow: true }) })
     app.policy({ name: "head-only", scope: { method: "HEAD" }, evaluate: () => ({ allow: true }) })
@@ -92,7 +92,7 @@ describe("Orvaxis.inspectRoutes", () => {
 
     const methods = app.inspectRoutes()[0].policies
     expect(methods.map(({ applicability }) => applicability)).toEqual([
-      { status: "conditional", reason: "method-alias" },
+      { status: "always", reason: "method-match" },
       { status: "conditional", reason: "method-alias" },
     ])
   })
