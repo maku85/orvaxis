@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-19
+
 ### Security
 
 - **A `HEAD` request skipped policies scoped to `GET`** — a `HEAD` request to a `GET` route runs that route's handler, but a policy with `scope: { method: "GET" }` compared the request method (`HEAD`) with the scope and was skipped. The handler ran without the policy and the response revealed headers such as `Content-Length`. Such a policy now applies to `HEAD` requests served by the `GET` route, also in the Express policy guard. `inspectRoutes()` reports it as `always` instead of `conditional` (`method-alias`), so `denyByDefault` and `unprotectedRoutes()` count it as coverage, and a protection report baseline shows it as strengthened, never as a violation. `unprotectedRoutes()` already listed these routes, so applications with `denyByDefault: true` were not affected.

@@ -255,13 +255,13 @@ Every example, with its command, port and expected output, is in the [examples c
 
 ## Status
 
-Orvaxis is **pre-1.0**: minor versions may contain breaking changes, which the [changelog](CHANGELOG.md) lists. The runtime, adapters, public types and examples are covered by automated tests, and CI runs them on Node.js 22.13 and 24 against Express 4, Express 5 and Fastify 5. Read the changelog before upgrading, and test your own policies with `testRequest` and a permission matrix before relying on them in production.
+Orvaxis is **pre-1.0**: minor versions may contain breaking changes, which the [changelog](CHANGELOG.md) lists. The runtime, adapters, public types and examples are covered by automated tests, and CI runs them on Node.js 22.13, 24 and 26 against Express 4, Express 5 and Fastify 5. Read the changelog before upgrading, and test your own policies with `testRequest` and a permission matrix before relying on them in production.
 
 ---
 
 ## Contributing
 
-Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) for setup instructions, code conventions, and the PR process. To report a bug or propose a feature, use the [GitHub issue templates](https://github.com/maku85/orvaxis/issues/new/choose).
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) for setup instructions, code conventions, and the PR process. To report a bug or propose a feature, use the [GitHub issue templates](https://github.com/maku85/orvaxis/issues/new/choose). Report security issues privately, as described in [SECURITY.md](SECURITY.md).
 
 ---
 

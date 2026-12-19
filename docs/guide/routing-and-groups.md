@@ -119,7 +119,7 @@ TypeError: Route conflict: GET /api/:userId — param ":userId" conflicts with "
 
 These are the behaviors of the router and runtime as tested, using the application from the previous page:
 
-- **HEAD** with no dedicated `HEAD` route falls back to the `GET` route. The `GET` route runs in full — policies, middleware, hooks and handler — and only the body is suppressed. A dedicated `HEAD` route always takes priority.
+- **HEAD** with no dedicated `HEAD` route falls back to the `GET` route. The `GET` route runs in full — policies (including those scoped to `method: "GET"`, since 0.6.1), middleware, hooks and handler — and only the body is suppressed. A dedicated `HEAD` route always takes priority.
 - **OPTIONS** on a path that has registered routes is answered with `204` and an `Allow` header listing the registered methods (`HEAD` is added when `GET` is registered). Only `onRequest` and, because the request completes, `afterPipeline` run; policies, middleware and the handler do not.
 - **405** — the path exists but not for this method: `onMethodNotAllowed` runs (with `ctx.meta.allowedMethods` set), the response carries `Allow`, and without a hook that answers the request ends in a `405` error and `onError`.
 - **404** — no route: `onNotFound` runs; if no hook answers, a `404` error and `onError` follow.
