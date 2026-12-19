@@ -90,14 +90,17 @@ try {
     `${packed.entryCount} entries exceed ${BUDGET.entries}`
   )
 
-  const targets = [pkg.main, pkg.types, ...exportTargets(pkg.exports)]
+  // "./package.json" is a plain file export, not an entry point with CJS/ESM conditions.
+  const { "./package.json": packageJsonExport, ...entryExports } = pkg.exports
+  assert.equal(packageJsonExport, "./package.json", 'exports needs "./package.json"')
+  const targets = [pkg.main, pkg.types, ...exportTargets(entryExports)]
   for (const target of targets) {
     assert.ok(
       files.has(target.replace(/^\.\//, "")),
       `package.json points to a missing file: ${target}`
     )
   }
-  for (const [subpath, conditions] of Object.entries(pkg.exports)) {
+  for (const [subpath, conditions] of Object.entries(entryExports)) {
     for (const condition of ["import", "require"]) {
       assert.ok(
         conditions[condition]?.types && conditions[condition]?.default,
@@ -107,7 +110,7 @@ try {
   }
 
   // ── 2. Consumers ────────────────────────────────────────────────────────────
-  const subpaths = Object.keys(pkg.exports).map((key) =>
+  const subpaths = Object.keys(entryExports).map((key) =>
     key === "." ? "orvaxis" : `orvaxis/${key.slice(2)}`
   )
   const coreSubpaths = ["orvaxis", "orvaxis/testing", "orvaxis/openapi", "orvaxis/node"]

@@ -120,6 +120,8 @@ try {
     cwd: project,
     env,
     stdio: ["ignore", "pipe", "pipe"],
+    // Own process group: killing npx alone leaves the tsx server running and the pipes open.
+    detached: true,
   })
   let output = ""
   server.stdout.on("data", (chunk) => {
@@ -148,6 +150,12 @@ try {
     "Quickstart check passed: documented install, snippet and requests work in a clean project (200, 403, 401)."
   )
 } finally {
-  server?.kill("SIGTERM")
+  if (server?.pid) {
+    try {
+      process.kill(-server.pid, "SIGTERM")
+    } catch {
+      // the group already exited
+    }
+  }
   rmSync(root, { recursive: true, force: true })
 }

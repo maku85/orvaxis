@@ -1,6 +1,17 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.4.14/schema.json",
-  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
+  },
+  "assist": {
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
+    }
+  },
   "formatter": {
     "enabled": true,
     "indentStyle": "space",
@@ -34,15 +45,7 @@
     }
   },
   "files": {
-    "includes": [
-      "**",
-      "!**/dist",
-      "!**/node_modules",
-      "!**/coverage",
-      "!**/.claude",
-      "!**/docs",
-      "!**/.vemora",
-      "!**/benchmarks"
-    ]
+    "ignoreUnknown": true,
+    "includes": ["**", "!**/docs", "!**/benchmarks"]
   }
 }

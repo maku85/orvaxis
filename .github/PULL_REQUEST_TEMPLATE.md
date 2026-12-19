@@ -21,8 +21,6 @@ Closes #
 
 ## Checklist
 
-- [ ] `pnpm test` passes
-- [ ] `pnpm check` passes (lint + format)
-- [ ] `tsc --noEmit` passes
+- [ ] `pnpm check` passes (type-check, lint and tests)
 - [ ] Public API changes are reflected in types and documented
 - [ ] CHANGELOG.md updated (for user-visible changes)

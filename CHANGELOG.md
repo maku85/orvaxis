@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Releases are published by GitHub Actions with npm trusted publishing** — pushing a `vX.Y.Z` tag runs every CI check again and publishes with provenance; no npm token is stored. Pre-releases now go to the `next` dist-tag. `scripts/release.sh` and the `release*` scripts are removed; see `RELEASING.md`.
+- **Tooling** — `pnpm check` now runs type-check, lint and tests (the Biome check alone is `pnpm lint`), `pnpm typecheck` replaces `pnpm tsc --noEmit`, and `exports` includes `./package.json`. CI tests Node 22.13.0, 24 and 26 and reports one `CI passed` check. `check:quickstart` no longer hangs on Linux after passing: it now stops the whole `npx tsx` process group, not only `npx`.
+
 ## [0.6.0] - 2026-10-22
 
 ### Added

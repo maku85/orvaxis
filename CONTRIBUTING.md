@@ -5,7 +5,7 @@ Thank you for your interest in contributing. This guide covers setup, workflow, 
 ## Prerequisites
 
 - Node.js >= 22.13.0 (matches `package.json` and CI)
-- [pnpm](https://pnpm.io) 11.1.2 (matches the `packageManager` field and CI)
+- [pnpm](https://pnpm.io) 11.9.0 (matches the `packageManager` field; CI reads it from there)
 
 ## Setup
 
@@ -23,8 +23,10 @@ pnpm install
 | `pnpm check:package` | After build, verify CJS/ESM imports and NodeNext declarations in an isolated consumer without optional peers |
 | `pnpm test` | Run the test suite |
 | `pnpm test:coverage` | Run tests with coverage report |
-| `pnpm check` | Biome lint and format checks (same command as CI) |
-| `pnpm tsc --noEmit` | Type-check source without emitting files (same as CI) |
+| `pnpm check` | Type-check, lint and test: run it before pushing |
+| `pnpm lint` | Biome lint and format checks (same command as CI) |
+| `pnpm format` | Apply Biome formatting and safe fixes |
+| `pnpm typecheck` | Type-check source without emitting files (same as CI) |
 | `pnpm typecheck:tests` | Type-check public API usage examples (same as CI) |
 | `pnpm check:tenant-demo` | Verify multi-tenant policy requirements, traces, and permission matrix (same as CI) |
 | `pnpm docs:dev` | Run the documentation site locally with hot reload |
@@ -46,7 +48,7 @@ tests/       Unit tests (mirrors source structure)
 ## Code conventions
 
 - **TypeScript strict mode** — no `any`, no type assertions unless unavoidable.
-- **Biome** handles formatting and linting. Run `pnpm check` before committing.
+- **Biome** handles formatting and linting. Run `pnpm format` before committing and `pnpm check` before pushing.
 - **No comments** unless the *why* is non-obvious from the code itself.
 - **No new dependencies** without discussion — keep the core footprint small.
 
@@ -77,7 +79,7 @@ pnpm build && pnpm check:package            # full check; installs peers from th
 pnpm build && node scripts/check-package.mjs --no-peers   # tarball + peer-less consumer only
 ```
 
-`check:package` runs `npm pack` and inspects the tarball (only `dist/` plus `package.json`, `README.md`, `LICENSE`; no sources or tests; every file named by `main`, `types` and `exports` present; size and file-count budgets). It then installs *only that tarball* into temporary consumers outside the repository: one without peers (core, testing and OpenAPI work; the integration subpaths must fail naming the missing peer), one with Express 4, and one with Express 5, Fastify 5 and OpenTelemetry. Each consumer runs a CJS script, an ESM script and a NodeNext type-check for every subpath, and all temporary directories are removed even on failure. CI, `prepublishOnly` and `scripts/release.sh` run it. Adding a subpath to `exports` makes the check fail until it is exercised in `scripts/check-package.mjs`.
+`check:package` runs `npm pack` and inspects the tarball (only `dist/` plus `package.json`, `README.md`, `LICENSE`; no sources or tests; every file named by `main`, `types` and `exports` present; size and file-count budgets). It then installs *only that tarball* into temporary consumers outside the repository: one without peers (core, testing and OpenAPI work; the integration subpaths must fail naming the missing peer), one with Express 4, and one with Express 5, Fastify 5 and OpenTelemetry. Each consumer runs a CJS script, an ESM script and a NodeNext type-check for every subpath, and all temporary directories are removed even on failure. CI and the release workflow run it. Adding a subpath to `exports` makes the check fail until it is exercised in `scripts/check-package.mjs`.
 
 ### Examples
 
@@ -115,32 +117,7 @@ Orvaxis is a library, not an IAM service or a hosted backend; do not describe it
 
 ## Releasing
 
-Maintainers release from `main` with a clean tree, an authenticated npm session (`npm login`; the script never reads or stores credentials), and release notes written under `## [Unreleased]` in `CHANGELOG.md`.
-
-```bash
-bash scripts/release.sh minor --check-only   # validate everything, change nothing
-bash scripts/release.sh minor --prepare-only # local commit + tag + verified tarball, nothing public
-pnpm release:minor                           # the whole flow (also: release, release:major, release:alpha)
-bash scripts/release.sh --resume             # continue an interrupted or prepared release
-```
-
-Git and npm are not one transaction, so the flow is ordered so that the only irreversible step happens last-but-one and every earlier step can be abandoned:
-
-1. **Prepare** (local only). Validates the bump (`patch`, `minor`, `major`, or a `pre*` bump), the dist-tag (a `pre*` bump needs a non-`latest` tag and vice versa), the branch, that the branch is not behind `origin`, that npm is authenticated, and that the next version is neither tagged (locally or on `origin`) nor already on the registry. Then it runs every check, bumps the version, stamps the changelog (the new section must not be empty, since it becomes the GitHub release notes), commits `chore: release vX.Y.Z`, creates the annotated tag, builds, packs, and verifies the tarball (its `package.json` version and `dist/`).
-2. **Publish.** `npm publish` of that exact tarball. If the version is already on the registry the step is skipped, never repeated.
-3. **Finalize.** Pushes the branch and only the `vX.Y.Z` tag, refusing if `origin` already has that tag at another commit. The tag push triggers the GitHub Release workflow, so it only runs for versions that exist on npm.
-
-### If something fails
-
-| Where it failed | State | What to do |
-|---|---|---|
-| Validation or any check | Nothing changed (a failed bump or changelog stamp restores `package.json` and `CHANGELOG.md`) | Fix the reported cause and run again |
-| `--prepare-only` finished | Local commit and tag only | `--resume` to continue, or abandon with `git tag -d vX.Y.Z && git reset --hard HEAD~1` |
-| `npm publish` failed | Nothing public, nothing pushed | Check `npm view orvaxis@X.Y.Z version`. If absent, fix the cause (login, OTP, network) and `--resume`. If present, `--resume` skips publishing and pushes |
-| Push failed after publishing | Package public, git not | Fix the cause (permissions, protected branch, diverged remote) and `--resume`. Do not publish again |
-| Version already published, or tag exists remotely elsewhere | Refused before any change or publish | Choose a new version; resolve a conflicting remote tag manually |
-
-`--resume` only works on the release commit (`HEAD` is the commit tagged for `package.json`'s version) and does just what is missing. The procedure never regenerates or overwrites a published version, never deletes remote tags, and never pushes other local tags. A published npm version cannot be changed: fix problems with a new version. `tests/releaseScript.test.ts` exercises all of these paths against local git repositories with stubbed `npm publish`, so no test publishes or pushes anywhere real.
+Releases are published from a version tag by GitHub Actions with npm trusted publishing: see [RELEASING.md](RELEASING.md).
 
 ## Submitting a pull request
 
