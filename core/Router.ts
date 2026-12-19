@@ -10,7 +10,7 @@ import type {
   RouteMatch,
 } from "../types/index.js"
 import { HttpError } from "./HttpError.js"
-import { policyDeclarationId } from "./PolicyEngine.js"
+import { describeScopePath, policyDeclarationId } from "./PolicyEngine.js"
 import { normalizePath } from "./utils.js"
 import { joinPrefix, validateGroup } from "./validation.js"
 
@@ -194,12 +194,7 @@ function describeScope(policy: Policy): PolicyInspection["scope"] {
     ...(scope.method ? { method: scope.method } : {}),
     ...(path !== undefined
       ? {
-          path:
-            typeof path === "function"
-              ? "predicate"
-              : path instanceof RegExp
-                ? path.toString()
-                : path,
+          path: describeScopePath(path),
           pathType:
             typeof path === "function"
               ? "predicate"
